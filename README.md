@@ -101,3 +101,5 @@ Commandes Vercel :
 - Output Directory : `public`
 
 Note Vercel : le build cree automatiquement le dossier `public` avec `index.html`, `app.js`, `styles.css` et `assets/`. Ne pas creer ce dossier a la main.
+
+Thank you!!!
