@@ -9,6 +9,7 @@ const MAIN_NODE_MODULES = "C:/Users/Bernado ADIKPETO/Downloads/DeviBenin/node_mo
 
 function requireDep(name) {
   try { return require(name); } catch (err) {
+    if (process.env.VERCEL) throw err;
     if (name.startsWith("@")) return require(path.join(MAIN_NODE_MODULES, name));
     return require(path.join(MAIN_NODE_MODULES, name));
   }
@@ -200,6 +201,15 @@ function readBody(req) {
   });
 }
 
+function cookieOptions(maxAge) {
+  const secure = process.env.VERCEL ? "; Secure" : "";
+  return `HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
+}
+
+function authCookie(token, maxAge = 43200) {
+  return `npd_token=${encodeURIComponent(token || "")}; ${cookieOptions(maxAge)}`;
+}
+
 function getToken(req) {
   const auth = req.headers.authorization || "";
   if (auth.startsWith("Bearer ")) return auth.slice(7);
@@ -282,7 +292,7 @@ async function login(req, res) {
     await audit(emp, "auth.login", "internal_user", "owner", OWNER_EMAIL, "Connexion owner", {}, "SUCCESS", req);
     res.writeHead(200, {
       "Content-Type": "application/json; charset=utf-8",
-      "Set-Cookie": `npd_token=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200`,
+      "Set-Cookie": authCookie(token),
     });
     res.end(JSON.stringify({ token, employee: publicEmployee(emp), ownerPasswordNeedsHash: OWNER_PASSWORD_HASH === "replace-with-secure-hash" }));
     return;
@@ -298,7 +308,7 @@ async function login(req, res) {
   await audit(emp, "auth.login", "internal_user", row.id, row.email, "Connexion employe", {}, "SUCCESS", req);
   res.writeHead(200, {
     "Content-Type": "application/json; charset=utf-8",
-    "Set-Cookie": `npd_token=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200`,
+    "Set-Cookie": authCookie(token),
   });
   res.end(JSON.stringify({ token, employee: publicEmployee(emp) }));
 }
@@ -567,7 +577,7 @@ async function updateEmployee(req, res, id) {
 async function routeApi(req, res, pathname) {
   if (req.method === "POST" && pathname === "/api/auth/login") return login(req, res);
   if (req.method === "POST" && pathname === "/api/auth/logout") {
-    res.writeHead(200, { "Set-Cookie": "npd_token=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0", "Content-Type": "application/json" });
+    res.writeHead(200, { "Set-Cookie": authCookie("", 0), "Content-Type": "application/json" });
     res.end(JSON.stringify({ ok: true }));
     return;
   }
@@ -592,41 +602,67 @@ async function routeApi(req, res, pathname) {
 }
 
 function serveStatic(req, res, pathname) {
-  const safe = pathname === "/" ? "/index.html" : pathname;
-  const filePath = path.normalize(path.join(ROOT, safe));
+  const requestedPath = pathname === "/" ? "/index.html" : pathname;
+  let filePath = path.normalize(path.join(ROOT, requestedPath));
   if (!filePath.startsWith(ROOT)) {
     res.writeHead(403); res.end("Forbidden"); return;
   }
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    res.writeHead(404); res.end("Not found"); return;
+    if (!path.extname(pathname)) {
+      filePath = path.join(ROOT, "index.html");
+    } else {
+      res.writeHead(404); res.end("Not found"); return;
+    }
   }
   const ext = path.extname(filePath).toLowerCase();
-  const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".md": "text/markdown; charset=utf-8" };
+  const types = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".svg": "image/svg+xml",
+    ".ico": "image/x-icon",
+    ".md": "text/markdown; charset=utf-8",
+  };
   res.writeHead(200, { "Content-Type": types[ext] || "application/octet-stream" });
   fs.createReadStream(filePath).pipe(res);
 }
 
+let readyPromise;
+function ensureReady() {
+  if (!readyPromise) readyPromise = initInternalTables();
+  return readyPromise;
+}
+
+async function handleRequest(req, res) {
+  try {
+    await ensureReady();
+    const parsed = url.parse(req.url, true);
+    const pathname = decodeURIComponent(parsed.pathname || "/");
+    if (pathname.startsWith("/api/")) return routeApi(req, res, pathname);
+    return serveStatic(req, res, pathname);
+  } catch (err) {
+    console.error(err);
+    return sendJson(res, err.status || 500, { message: err.message || "Erreur serveur" });
+  }
+}
+
 async function start() {
-  await initInternalTables();
-  const server = http.createServer(async (req, res) => {
-    try {
-      const parsed = url.parse(req.url, true);
-      const pathname = decodeURIComponent(parsed.pathname || "/");
-      if (pathname.startsWith("/api/")) return routeApi(req, res, pathname);
-      serveStatic(req, res, pathname);
-    } catch (err) {
-      console.error(err);
-      sendJson(res, err.status || 500, { message: err.message || "Erreur serveur" });
-    }
-  });
+  const server = http.createServer(handleRequest);
   server.listen(PORT, "127.0.0.1", () => {
     console.log(`NexaPay Dashboard interne: http://127.0.0.1:${PORT}`);
   });
 }
 
-start().catch(err => {
-  console.error(err);
-  process.exit(1);
-});
+if (require.main === module) {
+  start().catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+}
+
+module.exports = { handleRequest };
 
 

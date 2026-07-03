@@ -1,4 +1,4 @@
-﻿# NexaPay Dashboard interne
+# NexaPay Dashboard interne
 
 Dashboard interne de gestion NexaPay base sur le cahier de charges.
 
@@ -70,3 +70,32 @@ Les logos sont charges depuis `assets/Logo.png` et `assets/Logo-dark.png`. Le fa
 ## SMTP
 
 Les messages envoyes depuis le dashboard utilisent les variables SMTP du `.env`. Le mot de passe SMTP ne doit jamais etre expose cote frontend.
+
+## Deploiement Vercel
+
+Le projet est pret pour Vercel avec `vercel.json`, `api/index.js` et `prisma/schema.prisma`.
+
+Routes propres :
+- `/` pour l'accueil
+- `/users`, `/plans`, `/payments`, `/stores`, `/analytics`, `/messages`, `/risk`, `/employees`, `/audit`
+- `/api/*` pour le backend
+
+Variables a ajouter dans Vercel :
+- `DATABASE_URL`
+- `OWNER_EMAIL`
+- `OWNER_NAME`
+- `OWNER_PASSWORD_HASH`
+- `OWNER_MFA_REQUIRED`
+- `JWT_SECRET`
+- `SMTP_HOST`
+- `SMTP_PORT`
+- `SMTP_USER`
+- `SMTP_PASS`
+- `SMTP_FROM`
+
+Important : `DATABASE_URL` ne peut pas pointer vers `localhost` sur Vercel. Utiliser une base PostgreSQL accessible en ligne avec SSL.
+
+Commandes Vercel :
+- Install Command : `npm install`
+- Build Command : `npm run build`
+- Output Directory : laisser vide

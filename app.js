@@ -172,9 +172,18 @@
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   };
 
+  function pageFromPath() {
+    const slug = location.pathname.replace(/^\/+|\/+$/g, "");
+    return NAV.some(item => item[0] === slug) ? slug : "overview";
+  }
+
+  function pagePath(page) {
+    return page === "overview" ? "/" : `/${page}`;
+  }
+
   const state = {
     db: loadDb(),
-    page: location.hash.replace("#", "") || "overview",
+    page: pageFromPath(),
     query: "",
     selectedUserId: null,
     selectedTab: "resume",
@@ -360,12 +369,13 @@
   function setPage(page) {
     state.page = page;
     state.selectedUserId = null;
-    location.hash = page;
+    history.pushState({ page }, "", pagePath(page));
     render();
   }
 
-  window.addEventListener("hashchange", () => {
-    state.page = location.hash.replace("#", "") || "overview";
+  window.addEventListener("popstate", () => {
+    state.page = pageFromPath();
+    state.selectedUserId = null;
     render();
   });
 

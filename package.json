@@ -1,12 +1,25 @@
-﻿{
+{
   "name": "nexapay-dashboard-internal",
   "version": "1.0.0",
   "private": true,
   "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "check": "node --check server.js && node --check app.js",
+    "build": "prisma generate",
+    "postinstall": "prisma generate",
+    "check": "node --check server.js && node --check app.js && node --check api/index.js",
     "hash-password": "node server.js --hash-password"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "bcryptjs": "^2.4.3",
+    "nodemailer": "^8.0.7"
+  },
+  "devDependencies": {
+    "prisma": "^5.22.0"
   }
 }
