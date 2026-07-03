@@ -1,0 +1,12 @@
+﻿{
+  "name": "nexapay-dashboard-internal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "check": "node --check server.js && node --check app.js",
+    "hash-password": "node server.js --hash-password"
+  }
+}
