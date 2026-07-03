@@ -7,19 +7,31 @@ const url = require("url");
 const ROOT = __dirname;
 const MAIN_NODE_MODULES = "C:/Users/Bernado ADIKPETO/Downloads/DeviBenin/node_modules";
 
-function requireDep(name) {
-  try { return require(name); } catch (err) {
-    if (process.env.VERCEL) throw err;
-    if (name.startsWith("@")) return require(path.join(MAIN_NODE_MODULES, name));
-    return require(path.join(MAIN_NODE_MODULES, name));
-  }
+function requireFallback(name) {
+  if (process.env.VERCEL) throw new Error(`Module ${name} introuvable dans le bundle Vercel`);
+  return require(path.join(MAIN_NODE_MODULES, name));
 }
 
-const { PrismaClient } = requireDep("@prisma/client");
+let PrismaClient;
+try {
+  ({ PrismaClient } = require("@prisma/client"));
+} catch {
+  ({ PrismaClient } = requireFallback("@prisma/client"));
+}
+
 let bcrypt;
-try { bcrypt = requireDep("bcryptjs"); } catch { bcrypt = null; }
+try {
+  bcrypt = require("bcryptjs");
+} catch {
+  try { bcrypt = requireFallback("bcryptjs"); } catch { bcrypt = null; }
+}
+
 let nodemailer;
-try { nodemailer = requireDep("nodemailer"); } catch { nodemailer = null; }
+try {
+  nodemailer = require("nodemailer");
+} catch {
+  try { nodemailer = requireFallback("nodemailer"); } catch { nodemailer = null; }
+}
 
 function loadEnv() {
   const envPath = path.join(ROOT, ".env");
