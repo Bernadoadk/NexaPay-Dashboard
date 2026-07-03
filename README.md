@@ -98,4 +98,6 @@ Important : `DATABASE_URL` ne peut pas pointer vers `localhost` sur Vercel. Util
 Commandes Vercel :
 - Install Command : `npm install`
 - Build Command : `npm run build`
-- Output Directory : laisser vide
+- Output Directory : `public`
+
+Note Vercel : le build cree automatiquement le dossier `public` avec `index.html`, `app.js`, `styles.css` et `assets/`. Ne pas creer ce dossier a la main.
