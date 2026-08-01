@@ -1716,3 +1716,5 @@ L'objectif reste d'implementer tout le perimetre. L'ordre technique recommande e
 20. verification UI/UX complete.
 
 Ce n'est pas une separation V1/V2, seulement un ordre d'execution coherent.
+
+Ok!
